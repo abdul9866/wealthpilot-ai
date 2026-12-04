@@ -1,0 +1,36 @@
+[build-system]
+requires = ["setuptools==84.0.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "wealthpilot-ai"
+version = "1.0.0"
+description = "Autonomous Multi-Agent Portfolio Management System for Yubi Engineering Campus Challenge Problem 5"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+    "numpy==2.5.2",
+    "pandas==3.0.5",
+    "psutil==7.2.2",
+    "pydantic==2.13.5",
+    "PyYAML==6.0.3",
+    "rich==15.0.0",
+    "scipy==1.18.1",
+    "typer==0.27.2",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest==9.1.1",
+]
+
+[project.scripts]
+wealthpilot = "wealthpilot.cli:app"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]
+addopts = "-v"

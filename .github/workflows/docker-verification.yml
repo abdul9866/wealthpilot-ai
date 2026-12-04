@@ -1,0 +1,123 @@
+name: Docker Verification
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+    branches: [main, master]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  docker-verify:
+    name: Build, Simulate & Test in Ubuntu Docker Container
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Build WealthPilot AI Docker image
+        run: |
+          set -euo pipefail
+          docker build --progress=plain -t wealthpilot-ai:ci .
+
+      - name: Run 50-client, 24-month simulation inside container
+        id: sim
+        run: |
+          mkdir -p "${{ github.workspace }}/ci_artifacts/default_run"
+          chmod 777 "${{ github.workspace }}/ci_artifacts/default_run"
+
+          set +e
+          docker run --rm \
+            -v "${{ github.workspace }}/ci_artifacts/default_run:/app/outputs/default_run" \
+            wealthpilot-ai:ci 2>&1 | tee "${{ github.workspace }}/ci_artifacts/simulation_container.log"
+          EXIT_CODE=${PIPESTATUS[0]}
+          set -e
+
+          echo "Container exit code: ${EXIT_CODE}"
+          if [ "${EXIT_CODE}" -ne 0 ]; then
+            echo "::error::Simulation container exited with non-zero code ${EXIT_CODE}."
+            exit "${EXIT_CODE}"
+          fi
+
+      - name: Verify simulation outputs and compliance invariants independently
+        run: |
+          python3 - <<'EOF'
+          import csv
+          import json
+          from pathlib import Path
+
+          out_dir = Path("ci_artifacts/default_run")
+          required_files = [
+              "simulation_summary.json",
+              "account_metrics.csv",
+              "audit_ledger.csv",
+              "client_profiles.csv",
+              "final_portfolios.csv",
+          ]
+          for fname in required_files:
+              fpath = out_dir / fname
+              assert fpath.exists() and fpath.stat().st_size > 0, f"Missing or empty artifact: {fpath}"
+
+          summary = json.loads((out_dir / "simulation_summary.json").read_text(encoding="utf-8"))
+          print("Verified simulation_summary.json:", json.dumps(summary, indent=2))
+
+          assert summary["num_accounts"] == 50, f"Expected 50 accounts, got {summary['num_accounts']}"
+          assert summary["horizon_months"] == 24, f"Expected 24 months, got {summary['horizon_months']}"
+          assert summary["accounts_processed"] == 50, f"Expected 50 processed, got {summary['accounts_processed']}"
+          assert summary["total_account_months"] == 1200, f"Expected 1200 account-months, got {summary['total_account_months']}"
+          assert summary["compliance_breaches"] == 0, f"Compliance breaches detected: {summary['compliance_breaches']}"
+          assert summary["unsuitable_executed_trades"] == 0, f"Unsuitable trades detected: {summary['unsuitable_executed_trades']}"
+          assert summary["invariant_failures"] == 0, f"Invariant failures detected: {summary['invariant_failures']}"
+          assert summary["processing_failures"] == 0, f"Processing failures detected: {summary['processing_failures']}"
+          assert summary["total_runtime_seconds"] < 180.0, f"Runtime exceeded 180s: {summary['total_runtime_seconds']}"
+
+          with (out_dir / "account_metrics.csv").open("r", encoding="utf-8") as f:
+              metrics_rows = list(csv.DictReader(f))
+          assert len(metrics_rows) == 1200, f"Expected 1200 metric rows, got {len(metrics_rows)}"
+          unique_accounts = {row["account_id"] for row in metrics_rows}
+          assert len(unique_accounts) == 50, f"Expected 50 unique accounts in metrics CSV, got {len(unique_accounts)}"
+
+          with (out_dir / "audit_ledger.csv").open("r", encoding="utf-8") as f:
+              audit_rows = list(csv.DictReader(f))
+          assert len(audit_rows) > 0, "Audit ledger is empty"
+          for row in audit_rows:
+              if row["execution_status"] == "EXECUTED":
+                  assert row["compliance_status"] == "APPROVED", f"Executed non-approved trade: {row}"
+
+          print("All independent container artifact assertions passed.")
+          EOF
+
+      - name: Run automated pytest suite inside container
+        run: |
+          mkdir -p "${{ github.workspace }}/ci_artifacts/test_reports"
+          chmod 777 "${{ github.workspace }}/ci_artifacts/test_reports"
+
+          set +e
+          docker run --rm \
+            -v "${{ github.workspace }}/ci_artifacts/test_reports:/app/test_reports" \
+            wealthpilot-ai:ci \
+            python -m pytest --junitxml=/app/test_reports/pytest-results.xml 2>&1 | tee "${{ github.workspace }}/ci_artifacts/pytest_container.log"
+          TEST_EXIT=${PIPESTATUS[0]}
+          set -e
+
+          echo "Pytest container exit code: ${TEST_EXIT}"
+          if [ "${TEST_EXIT}" -ne 0 ]; then
+            echo "::error::Automated test suite inside container failed with exit code ${TEST_EXIT}."
+            exit "${TEST_EXIT}"
+          fi
+
+      - name: Upload simulation artifacts and test reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: wealthpilot-docker-verification-reports
+          path: ci_artifacts/
+          retention-days: 30

@@ -1,0 +1,23 @@
+simulation:
+  num_accounts: 50
+  horizon_months: 24
+  warmup_months: 12
+  seed: 42
+  concurrency_workers: 1
+  output_dir: "outputs/default_run"
+  min_trade_notional: 100.0
+
+market:
+  lookback_window: 12
+  shrinkage_return_weight: 0.35
+  shrinkage_cov_alpha: 0.20
+
+optimization:
+  turnover_penalty: 0.05
+  volatility_safety_margin: 0.99
+  max_solver_iterations: 250
+
+compliance:
+  hmac_secret_env: "WEALTHPILOT_COMPLIANCE_SECRET"
+  default_secret: "wealthpilot-deterministic-compliance-key-v1"
+  weight_tolerance: 0.0001
