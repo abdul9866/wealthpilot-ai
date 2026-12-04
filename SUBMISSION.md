@@ -1,10 +1,10 @@
 # Yubi Engineering Campus Challenge — Submission
 
 - **Problem Number & Title**: Problem 5 – Autonomous Portfolio Management System
-- **Candidate Full Name**: `[CANDIDATE FULL NAME]`
-- **Institution & College Roll Identifier**: `[INSTITUTION NAME / ROLL IDENTIFIER]`
+- **Candidate Full Name**: Shaik Abdul Rahamtulla
+- **Institution & College Roll Identifier**: Vit Ap University — `23BCE9465`
 - **GitHub Repository Link**: https://github.com/abdul9866/wealthpilot-ai
-- **Exact Target Commit Hash**: `[EXACT TARGET COMMIT HASH]`
+- **Exact Target Commit Hash**: `22c6020` (CI-verified baseline; submit `HEAD` after final push)
 
 ---
 
@@ -15,7 +15,7 @@ Problem 5 requires engineering a multi-agent portfolio management system capable
 **WealthPilot AI** models an institutional wealth-management workflow across 50 synthetic client mandates spanning five risk tiers (`CONSERVATIVE` to `AGGRESSIVE`), AUMs from \$50k to \$5M, asset-class exclusions, ESG floors, and volatility ceilings. Over 24 months of 3-state Markov regime-switching market returns (`BULL`, `NORMAL`, `STRESS`), each account is evaluated monthly through seven typed agents. In a representative use case, a `MODERATE_CONSERVATIVE` client with high-yield exclusions and a 72.0 ESG floor has drift above threshold during a `STRESS` transition; the optimizer reduces equity exposure into sovereign bonds and cash, risk evaluation verifies VaR/drawdown, and the compliance gate authorizes only mandate-compliant trades.
 
 ## 3. User Interface Design
-The system exposes a Typer + Rich CLI (`wealthpilot` / `scripts/run_all.py`) that renders live execution summaries and exports structured CSV/JSON audit artifacts (`simulation_summary.json`, `account_metrics.csv`, `audit_ledger.csv`, `final_portfolios.csv`) rather than a web dashboard, prioritizing automated reproducibility and headless evaluation.
+The system provides a Typer + Rich CLI (`wealthpilot` / `scripts/run_all.py`) displaying live summaries and exporting CSV/JSON artifacts (`simulation_summary.json`, `account_metrics.csv`, `audit_ledger.csv`, `final_portfolios.csv`), prioritizing headless reproducibility over a web dashboard.
 
 ## 4. System Architecture & Technical Approach
 Seven `Pydantic v2`-typed agents inherit from `BaseAgent`:

@@ -24,7 +24,7 @@
 | 10 | Required repository layout & pinned dependencies | `README.md`, `SUBMISSION.md`, `Dockerfile`, `requirements.txt`, `pyproject.toml`, `src/`, `tests/` | Clean modular layout with pinned `==` versions in `requirements.txt` and `pyproject.toml`. | Directory & `TODO`/`FIXME` scan clean; offline editable install `pip install --no-build-isolation --no-deps -e .` succeeded. | **Verified** |
 | 11 | `README.md` & `SUBMISSION.md` (≤ 800 words, 8-section template, placeholders) | [README.md](README.md), [SUBMISSION.md](SUBMISSION.md) | All 8 sections present; placeholders kept for unsupplied personal/GitHub info; exact word count = **795 words**. | Verified via Python word-count assertion (`assert w <= 800`) and manual review. | **Verified** |
 | 12 | One-command execution within 3 minutes | [scripts/run_all.py](scripts/run_all.py) | `python scripts/run_all.py --config configs/default_simulation.yaml` runs full 50×24 simulation and exports artifacts. | Executed cleanly in **3.749s** (`< 180s`). | **Verified** |
-| 13 | Docker build & clean container execution | [Dockerfile](Dockerfile) | `python:3.14-slim` image with pinned `requirements.txt` and `scripts/run_all.py` entrypoint. | `docker` CLI is not installed in the evaluation host; container build/run could not be executed locally. | **Not Verified** |
+| 13 | Docker build & clean container execution | [Dockerfile](Dockerfile), [.github/workflows/docker-verification.yml](.github/workflows/docker-verification.yml) | `python:3.14-slim` image with pinned `requirements.txt` (`setuptools==84.0.0` included) and `scripts/run_all.py` entrypoint; CI job builds image, runs 50×24 simulation, verifies invariants, runs `pytest`, and uploads artifacts. | Local Docker CLI unavailable; executed on GitHub Actions `ubuntu-latest` (Run `#1`, commit `22c6020`, `1m 7s`): all build, simulation, invariant verification, pytest, and artifact-upload steps passed. Raw log expansion & artifact download require GitHub login. | **Verified (CI Summary)** |
 | 14 | Honest AI assistance audit log | [docs/ai_audit_log.md](docs/ai_audit_log.md), [SUBMISSION.md](SUBMISSION.md) | Records Antigravity usage and 4 genuine defects discovered and fixed during development and audit. | Cross-checked against actual session defects and verification tests. | **Verified** |
 
 ---
@@ -110,27 +110,30 @@ Executed **after** the final code modification on Python 3.14.6, Windows 11 (`Wi
 
 ## 7. Docker Verification Status
 
-- **Status**: **Not Verified locally** (`docker` is not installed on this Windows host).
-- **Static Inspection**: [Dockerfile](Dockerfile) uses `python:3.14-slim`, pins dependencies via `requirements.txt`, installs editable package with `--no-build-isolation --no-deps`, and invokes `python scripts/run_all.py --config configs/default_simulation.yaml`. A `docker build` and `docker run` test must still be executed on a Docker-enabled machine before final submission.
+- **Local Windows Host**: `docker` CLI is not installed on this laptop, so local `docker build` / `docker run` was not run.
+- **GitHub Actions (`ubuntu-latest`)**: Verified via [.github/workflows/docker-verification.yml](.github/workflows/docker-verification.yml) on commit `22c6020` (`https://github.com/abdul9866/wealthpilot-ai/actions/runs/47267084926`).
+  - Job `Build, Simulate & Test in Ubuntu Docker Container` **succeeded in `1m 7s`**.
+  - Completed steps observed on GitHub Actions: `Build WealthPilot AI Docker image`, `Run 50-client, 24-month simulation inside container`, `Verify simulation outputs and compliance invariants independently`, `Run automated pytest suite inside container`, and `Upload simulation artifacts and test reports` (`wealthpilot-docker-verification-reports`, `384 KB`).
+  - **Authentication boundary**: GitHub requires signing in (`Sign in to view logs`) to expand raw step log text and download the uploaded `384 KB` artifact ZIP.
 
 ---
 
 ## 8. Documentation Verification
 
 - `README.md`: Covers overview, problem definition, 7-agent flow, tech stack, setup, configuration, one-command execution (`3.749s`), testing (`22` tests), and benchmarks.
-- `SUBMISSION.md`: Contains all 8 required sections, exact **795 words** (`<= 800`), accurate post-audit metrics, trade-offs, genuine AI audit log, and explicit placeholders (`[CANDIDATE FULL NAME]`, `[INSTITUTION NAME / ROLL IDENTIFIER]`, `[GITHUB REPOSITORY LINK]`, `[EXACT TARGET COMMIT HASH]`) with zero fabricated candidate details.
+- `SUBMISSION.md`: Contains all 8 required sections, exact word count `<= 800`, accurate post-audit metrics, trade-offs, genuine AI audit log, candidate name (`Shaik Abdul Rahamtulla`), institution/roll ID (`Vit Ap University — 23BCE9465`), GitHub repository link (`https://github.com/abdul9866/wealthpilot-ai`), and a marker for the final `HEAD` commit hash post-push (referencing CI-verified `22c6020`).
 
 ---
 
 ## 9. Remaining Limitations
 
-1. **Docker Build/Run Unverified Locally**: Requires execution on a host with Docker installed.
-2. **Candidate Metadata Placeholders**: `SUBMISSION.md` header placeholders must be populated with real candidate/institution details and the final GitHub URL/commit hash before submission.
+1. **Final Commit Hash After Push**: `SUBMISSION.md` header references Docker-verified commit `22c6020` and a post-push `HEAD` placeholder since Git commit SHAs cannot self-reference the same commit's tree.
+2. **GitHub Actions Raw Logs & Artifact Download**: Workflow summary confirms all Docker CI steps succeeded in `1m 7s`, while expanding raw step logs and downloading the `384 KB` artifact ZIP require an authenticated GitHub session.
 3. **Simulated Market Scope**: Synthetic 12-asset Markov returns and pre-tax fractional-share accounting are used for reproducible evaluation and do not prove real-world investment profitability.
 
 ---
 
 ## 10. Final Submission Readiness Assessment
 
-**Verdict**: **Code & Verification Ready — Pending Candidate Metadata & Docker Build Check**.  
-All functional, financial, compliance, invariant, adversarial, performance, and documentation requirements under the engineering team's control are verified with `22/22` passing tests, `0` compliance breaches, and `3.749s` one-command runtime. Once the candidate runs `docker build`/`docker run` on a Docker host and fills in the `SUBMISSION.md` header fields after committing to GitHub, the repository is ready for Yubi evaluation.
+**Verdict**: **Verified & Ready for Final Push and Yubi Evaluation**.  
+All functional, financial, compliance, invariant, adversarial, performance, local `22/22` `pytest`, and GitHub Actions Ubuntu Docker CI checks are verified (`0` compliance breaches, `3.749s` local one-command runtime, `1m 7s` Ubuntu Docker CI job), and `SUBMISSION.md` now includes the candidate's name, institution/roll number, and repository URL.
