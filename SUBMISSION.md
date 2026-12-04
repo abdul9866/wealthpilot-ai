@@ -3,7 +3,7 @@
 - **Problem Number & Title**: Problem 5 – Autonomous Portfolio Management System
 - **Candidate Full Name**: `[CANDIDATE FULL NAME]`
 - **Institution & College Roll Identifier**: `[INSTITUTION NAME / ROLL IDENTIFIER]`
-- **GitHub Repository Link**: `[GITHUB REPOSITORY LINK]`
+- **GitHub Repository Link**: https://github.com/abdul9866/wealthpilot-ai
 - **Exact Target Commit Hash**: `[EXACT TARGET COMMIT HASH]`
 
 ---
