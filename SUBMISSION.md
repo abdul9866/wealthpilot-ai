@@ -12,7 +12,8 @@
 Problem 5 requires engineering a multi-agent portfolio management system capable of continuously managing **50 distinct client accounts** over a **24-month simulated horizon** (`1,200` account-months) with **zero compliance breaches** and **zero unsuitable executed trades**. Every investment decision must reflect client-specific risk tolerances, exclusions, and concentration mandates, pass through an independent non-bypassable compliance gate, execute atomically with full auditability, and remain reproducible under configurable random seeds.
 
 ## 2. Solution Approach with Use Case
-**WealthPilot AI** models an institutional wealth-management workflow across 50 synthetic client mandates spanning five risk tiers (`CONSERVATIVE` to `AGGRESSIVE`), AUMs from \$50k to \$5M, asset-class exclusions, ESG floors, and volatility ceilings. Over 24 months of 3-state Markov regime-switching market returns (`BULL`, `NORMAL`, `STRESS`), each account is evaluated monthly through seven typed agents. In a representative use case, a `MODERATE_CONSERVATIVE` client with high-yield exclusions and a 72.0 ESG floor has drift above threshold during a `STRESS` transition; the optimizer reduces equity exposure into sovereign bonds and cash, risk evaluation verifies VaR/drawdown, and the compliance gate authorizes only mandate-compliant trades.
+- **Step-by-Step User Flow**: (1) Configure seed, horizon, and constraints in YAML; (2) Load 50 client mandates across 5 risk tiers (\$50k–\$5M AUM, exclusions, ESG/volatility caps); (3) Generate 12 warmup + 24 simulation months via a 3-state Markov regime model; (4) Monthly, analyze returns, optimize allocations, evaluate VaR/drawdown, enforce HMAC compliance, and execute atomically; (5) Export auditable CSV/JSON reports.
+- **Use Case & Trade-Off**: During a `STRESS` shift for a `MODERATE_CONSERVATIVE` ESG client, the optimizer rotates equity into sovereign bonds and cash; we trade continuous intraday trading for monthly drift-band rebalancing (`3%–6%`) to cut churn and transaction costs.
 
 ## 3. User Interface Design
 The system provides a Typer + Rich CLI (`wealthpilot` / `scripts/run_all.py`) displaying live summaries and exporting CSV/JSON artifacts (`simulation_summary.json`, `account_metrics.csv`, `audit_ledger.csv`, `final_portfolios.csv`), prioritizing headless reproducibility over a web dashboard.
@@ -41,8 +42,8 @@ Evaluated on Python 3.14.6, Windows 11 (16 logical CPUs), `seed=42`:
 - **Automated Tests**: `22/22` passed (`python -m pytest`, `18.50s`). Simulated metrics do not imply real-world profitability.
 
 ## 7. Trade-Off Analysis & Scalability Limits
-- **Sequential vs. Thread-Pool Execution**: SciPy's legacy Fortran `SLSQP` and HiGHS `linprog` solvers are non-reentrant and guarded by `SCIPY_SOLVER_LOCK`; combined with Python's GIL, 4 worker threads incur `4×` higher per-account latency (`11.13ms` vs `2.73ms`) than sequential execution (`workers=1`). Scaling beyond ~500 accounts would benefit from `ProcessPoolExecutor` sharding by account.
-- **In-Memory Store vs. Persistent DB**: Copy-on-write `AccountStore` ensures fast deterministic rollbacks, though multi-node deployment would require transactional SQL/event-sourced persistence.
+- **Sequential vs. Thread-Pool Execution**: SciPy's legacy Fortran `SLSQP` and HiGHS `linprog` solvers are non-reentrant and guarded by `SCIPY_SOLVER_LOCK`; combined with Python's GIL, 4 worker threads incur `4×` higher per-account latency (`11.13ms` vs `2.73ms`) than sequential execution (`workers=1`). At **10× scale (`500` accounts)**, serial solver locking becomes the primary CPU bottleneck; remediation shards accounts across `ProcessPoolExecutor` workers.
+- **In-Memory Store vs. Persistent DB**: Copy-on-write `AccountStore` ensures fast deterministic rollbacks, while 10× multi-node scale requires transactional SQL/event-sourced persistence.
 
 ## 8. AI Assistance Audit Log (Mandatory)
 - **Tools Used**: Antigravity (Gemini 4 Hydrogen) for scaffolding, agent implementation, test generation, and debugging.

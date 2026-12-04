@@ -80,10 +80,14 @@ Simulation parameters are configured in `configs/default_simulation.yaml`:
 
 ## 6. One-Command Execution
 
-Run the complete 50-account, 24-month simulation and invariant verification end-to-end:
+Run the complete 50-account, 24-month simulation and invariant verification end-to-end with one command:
 
 ```bash
+# Local Python one-command execution:
 python scripts/run_all.py --config configs/default_simulation.yaml
+
+# Single-command Docker build & execution:
+docker build -t wealthpilot-ai:1.0.0 . && docker run --rm wealthpilot-ai:1.0.0
 ```
 
 On the reference environment (Python 3.14.6, Windows 11, 16 logical CPUs), this finishes in **3.749 seconds** (within the 3-minute budget) with `0` compliance breaches, `0` unsuitable executed trades, `0` invariant failures, and `0` processing failures, writing outputs to `outputs/default_run/`:
