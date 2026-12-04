@@ -2,7 +2,7 @@
 
 - **Problem Number & Title**: Problem 5 – Autonomous Portfolio Management System
 - **Candidate Full Name**: Shaik Abdul Rahamtulla
-- **Institution & College Roll Identifier**: Vit Ap University — `23BCE9465`
+- **Institution & College Roll Identifier**: Vit Ap University — 23BCE9465
 - **GitHub Repository Link**: https://github.com/abdul9866/wealthpilot-ai
 - **Exact Target Commit Hash**: `22c6020` (CI-verified baseline; submit `HEAD` after final push)
 
